@@ -2,9 +2,30 @@
 
 import { useAccount } from "wagmi"
 import RecentlyListedNFTs from "@/components/RecentlyListed"
+import { useState, useEffect } from "react"
 
 export default function Home() {
-    const { isConnected } = useAccount()
+    const { isConnected, address } = useAccount()
+    const [isCompliant, setIsComplaint] = useState(true)
+
+    useEffect(() => {
+        if (address) { checkComplaince() }
+    }, [address])
+
+    async function checkComplaince() {
+        if (!address) return
+
+        const response = await fetch("/api/compliance", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ address })
+        });
+
+        const data = await response.json();
+        setIsComplaint(data.success && data.isApproved)
+    }
 
     return (
         <main>
@@ -13,10 +34,13 @@ export default function Home() {
                     Please connect a wallet
                 </div>
             ) : (
-                <div className="flex items-center justify-center p-4 md:p-6 xl:p-8">
-                    <RecentlyListedNFTs />
-                </div>
-            )}
+                isCompliant ? (
+                    <div className="flex items-center justify-center p-4 md:p-6 xl:p-8">
+                        <RecentlyListedNFTs />
+                    </div>) : (<div>
+                        You are denied
+                    </div>
+                ))}
         </main>
     )
 }
